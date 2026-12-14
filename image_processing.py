@@ -3,10 +3,9 @@ import tkinter as tk
 
 class Point:
     """A point in 2D space. repr is to view the point in a readable format."""
-    def __init__(self, x, y, data=None): # x and y are coordinates; data is optional additional information
+    def __init__(self, x, y): # x and y are coordinates
         self.x = x
         self.y = y
-        self.data = data
 
     def __repr__(self):
         return f"Point({self.x}, {self.y})"
@@ -22,6 +21,7 @@ class Rectangle:
 
     def contains(self, point):
         # point is inside the rectangle if its x and y coordinates are within the bounds of the rectangle
+        # checks if point.x is between left and right edge; checks if point.y is between top and bottom
         return (self.x - self.w <= point.x <= self.x + self.w and
                 self.y - self.h <= point.y <= self.y + self.h)
 
@@ -47,13 +47,13 @@ class Quadtree:
         # x + w, y + h is the center of the southeast quadrant; 
         # x - w, y + h is the center of the southwest quadrant
         x, y = self.boundary.x, self.boundary.y
-        w, h = self.boundary.w / 2, self.boundary.h / 2
+        w, h = self.boundary.w / 2, self.boundary.h / 2 # half of half-size(centerof children)
 
         self.northeast = Quadtree(Rectangle(x + w, y - h, w, h), self.capacity)
         self.northwest = Quadtree(Rectangle(x - w, y - h, w, h), self.capacity)
         self.southeast = Quadtree(Rectangle(x + w, y + h, w, h), self.capacity)
         self.southwest = Quadtree(Rectangle(x - w, y + h, w, h), self.capacity)
-        self.divided = True
+        self.divided = True # mark node as divided
 
     def insert(self, point):
         # check if the point is within the boundary of this quadtree node
@@ -69,7 +69,7 @@ class Quadtree:
             # if the node is not divided yet and is at capacity, subdivide it into four quadrants
             self.subdivide()
 
-        # try to insert the point into one of the four quadrants; return true if successful
+        # try to insert the point into one of the four children quadrants
         return (self.northeast.insert(point) or
                 self.northwest.insert(point) or
                 self.southeast.insert(point) or
@@ -89,7 +89,7 @@ class Quadtree:
             if range_rect.contains(p):
                 found.append(p)
 
-        # if the node is divided, recursively query each of the four quadrants
+        # if the node is divided(has children), recursively search each of the four quadrants
         if self.divided:
             self.northwest.query(range_rect, found)
             self.northeast.query(range_rect, found)
@@ -191,6 +191,6 @@ if __name__ == "__main__":
     visualize(
         capacity=4,
         point_count=75,
-        seed=64,
+        seed=7,
         query_range=Rectangle(0, 0, 40, 40),
     )
